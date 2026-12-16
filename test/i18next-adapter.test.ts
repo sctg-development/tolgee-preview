@@ -1,6 +1,6 @@
 import i18next from "i18next";
 import { describe, expect, it } from "vitest";
-import { i18nextAdapter } from "../src/adapters/i18next.js";
+import { i18nextAdapter, toTolgeeArrayKey } from "../src/adapters/i18next.js";
 
 /** A stand-in for Tolgee's wrap: makes the key and namespace visible so the tests can assert on them. */
 const fakeWrap = ({ key, ns, translation }: { key: string; ns?: string; translation: string }) => `${translation}|${key}|${ns ?? "-"}`;
@@ -44,7 +44,16 @@ describe("i18next adapter", () => {
     i18nextAdapter(i18n, (ns) => `ns-${ns}`).install(fakeWrap);
     expect(i18n.t("nav.home")).toBe("Accueil|nav.home|ns-translation");
     expect(i18n.t("nav.home", { noWrap: true } as never)).toBe("Accueil");
-    expect(i18n.t("list", { returnObjects: true })).toEqual(["a|list.0|ns-translation", "b|list.1|ns-translation"]);
+    expect(i18n.t("list", { returnObjects: true })).toEqual(["a|list[0]|ns-translation", "b|list[1]|ns-translation"]);
+  });
+
+  it("converts array item keys to the Tolgee naming, unless told otherwise", async () => {
+    expect(toTolgeeArrayKey("a.paragraphs.0")).toBe("a.paragraphs[0]");
+    expect(toTolgeeArrayKey("a.list.1.title")).toBe("a.list[1].title");
+    expect(toTolgeeArrayKey("nav.home")).toBe("nav.home");
+    const i18n = await makeI18n();
+    i18nextAdapter(i18n, undefined, (key) => key).install(fakeWrap);
+    expect(i18n.t("list", { returnObjects: true })).toEqual(["a|list.0|-", "b|list.1|-"]);
   });
 
   it("is idempotent and keeps the application's own post-processors", async () => {

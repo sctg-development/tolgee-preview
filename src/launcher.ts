@@ -4,13 +4,14 @@
  * Ways to open the modal (all optional, see {@link TolgeePreviewOptions}):
  *   - the address parameter `?tolgee` (removed from the address bar immediately; `?tolgee=0` turns the editor off),
  *   - a keyboard shortcut (default Alt+Shift+T),
- *   - the `open()` method of the returned handle, for a link of the application's own UI,
+ *   - the `open()` method of the returned handle, or the DOM event `tolgee-preview:open`, for a link of the application's own UI,
  *   - automatically, once per page load, when the editor was on before a reload (so that a refresh does not lose the editing mode).
  */
 import { createSession } from "./session.js";
+import { letAltClickReachTexts } from "./ui/altClick.js";
 import { openModal } from "./ui/modal.js";
 import { createVault } from "./vault.js";
-import type { I18nAdapter, TolgeePreviewHandle, TolgeePreviewOptions } from "./types.js";
+import { OPEN_EVENT, type I18nAdapter, type TolgeePreviewHandle, type TolgeePreviewOptions } from "./types.js";
 
 const DEFAULT_PREFIX = "tolgee-preview";
 const DEFAULT_API_URL = "https://app.tolgee.io";
@@ -73,7 +74,10 @@ export function createTolgeePreview(adapter: I18nAdapter, options: TolgeePreview
       session,
       defaultApiUrl: options.defaultApiUrl ?? DEFAULT_API_URL,
       turnOff,
-      onActivated: () => localStorage.setItem(activeKey, "1"),
+      onActivated: () => {
+        localStorage.setItem(activeKey, "1");
+        if (options.altClickThroughOverlays !== false) letAltClickReachTexts();
+      },
       onClose: () => {
         closeModal = null;
       },
@@ -89,6 +93,9 @@ export function createTolgeePreview(adapter: I18nAdapter, options: TolgeePreview
     }
   };
   if (shortcut) document.addEventListener("keydown", onKeydown);
+
+  // ---- DOM event ------------------------------------------------------------------------------------------------------------
+  document.addEventListener(OPEN_EVENT, open);
 
   // ---- address parameter ------------------------------------------------------------------------------------------------------
   const param = options.queryParam === false ? null : (options.queryParam ?? "tolgee");
@@ -120,6 +127,7 @@ export function createTolgeePreview(adapter: I18nAdapter, options: TolgeePreview
     isActive: session.isActive,
     destroy: () => {
       document.removeEventListener("keydown", onKeydown);
+      document.removeEventListener(OPEN_EVENT, open);
       closeModal?.();
     },
   };

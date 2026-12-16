@@ -1,6 +1,6 @@
 {
   "name": "@sctg/tolgee-preview",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Alt+click Tolgee in-context editing on a deployed PREVIEW, without shipping any secret. Works with vue-i18n and i18next (Vue 3, React 19, ...).",
   "type": "module",
   "license": "MIT",

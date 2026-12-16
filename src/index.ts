@@ -7,4 +7,5 @@
 export { createTolgeePreview } from "./launcher.js";
 export { createVault, normalizeApiUrl, VaultError, MIN_PASSPHRASE_LENGTH } from "./vault.js";
 export type { Vault } from "./vault.js";
+export { OPEN_EVENT } from "./types.js";
 export type { I18nAdapter, TolgeeCredentials, TolgeePreviewHandle, TolgeePreviewOptions, WrapInfo } from "./types.js";

@@ -58,6 +58,15 @@ describe("launcher", () => {
     handle.destroy();
   });
 
+  it("opens on the DOM event, and stops listening once destroyed", () => {
+    const handle = createTolgeePreview(adapter);
+    document.dispatchEvent(new CustomEvent("tolgee-preview:open"));
+    expect(modal()).not.toBeNull();
+    handle.destroy();
+    document.dispatchEvent(new CustomEvent("tolgee-preview:open"));
+    expect(modal()).toBeNull();
+  });
+
   it("closes on Escape", () => {
     const handle = createTolgeePreview(adapter);
     handle.open();

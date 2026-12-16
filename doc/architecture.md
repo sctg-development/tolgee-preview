@@ -17,6 +17,7 @@ must not be in the bundle, and production visitors must not pay for the feature.
 |---|---|
 | `src/vite.ts` | Vite plugin: defines `__TOLGEE_PREVIEW__` (build-time switch) and dedupes `@tolgee/web` |
 | `src/launcher.ts` | decides **when** the modal opens (`?tolgee`, shortcut, handle, after a reload); wires vault + session + modal |
+| `src/ui/altClick.ts` | while Alt is held, disables link overlays so Alt + click reaches texts; installed only once the editor is on |
 | `src/ui/modal.ts`, `src/ui/styles.ts` | the three-state modal (setup, unlock, active), plain DOM + one injected stylesheet |
 | `src/vault.ts` | encrypted storage of the API key (see [security](security.md)) |
 | `src/session.ts` | starts `@tolgee/web` with `InContextTools`, installs the adapter hook, keeps the language in sync |
@@ -36,6 +37,8 @@ must not be in the bundle, and production visitors must not pay for the feature.
 | The hook (post-processor / `postTranslation`) is installed **at unlock**, not at startup | until the unlock a preview visitor's translations go through no Tolgee code at all |
 | `I18nextLike` structural type in the i18next adapter | an app and this package can end with two copies of i18next types, which are then mutually incompatible |
 | Default i18next namespace maps to **no** Tolgee namespace | matches a project imported from flat JSON files; overridable with `namespace` |
+| Open-modal **DOM event** (`tolgee-preview:open`) in addition to the handle | application code outside the `__TOLGEE_PREVIEW__` branch (a footer link) can open the modal without importing the package or holding a handle |
+| Array keys converted to `list[0]` by default (i18next adapter) | Tolgee names JSON array items that way; otherwise Alt + click on a text read with `returnObjects` finds no key |
 | Storage keys derived from `storagePrefix` | lets the Vue project keep its existing `mcfly-tolgee-vault` entry |
 | TypeScript compiled with plain `tsc` to `dist/` (no bundler) | the package has no assets; unbundled ESM keeps the dynamic imports intact for the application's bundler |
 

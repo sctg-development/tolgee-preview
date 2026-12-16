@@ -91,9 +91,16 @@ All `setupTolgeePreview` calls accept these (plus `i18n`, and `namespace` for i1
 | `queryParam` | `"tolgee"` | address parameter that opens the modal (`?tolgee=0` turns the editor off); `false` disables |
 | `shortcut` | `"Alt+Shift+T"` | keyboard shortcut, matched on the physical key; `false` disables |
 | `autoPrompt` | `true` | show the unlock prompt again after a reload when the editor was on |
+| `altClickThroughOverlays` | `true` | while Alt is held, turns off link overlays (`a::after { inset: 0 }` "stretched links") so Alt + click reaches the text under the pointer, not the card's title |
 | `namespace` *(i18next)* | default ns → none | maps an i18next namespace to a Tolgee namespace |
+| `transformKey` *(i18next)* | `list.0` → `list[0]` | converts the i18next key to the Tolgee key name (Tolgee names JSON array items `list[0]`) |
 
 `setupTolgeePreview` returns `{ open, close, isActive, destroy }`: call `open()` from your own UI (a "Translate" link in an admin footer, for example).
+Code that is **not** behind `__TOLGEE_PREVIEW__` (a Vue footer, say) should not import the package: dispatch the DOM event instead, it is the same as `open()`:
+
+```ts
+document.dispatchEvent(new CustomEvent("tolgee-preview:open"));
+```
 
 ## Vue project already using the old in-repo addon (`mcfly-tolgee-vault`)
 

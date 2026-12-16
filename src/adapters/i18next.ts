@@ -25,6 +25,20 @@ export interface I18nextLike {
   changeLanguage(language?: string): Promise<unknown>;
 }
 
+/**
+ * Converts an i18next key path into the name Tolgee stores for array items.
+ * Tolgee names the items of a JSON array `list[0]`, whereas i18next resolves them as `list.0` (texts read with `returnObjects`).
+ * Without the conversion the dialog looks for a key that does not exist.
+ *
+ *   toTolgeeArrayKey("a.paragraphs.0")  === "a.paragraphs[0]"
+ *   toTolgeeArrayKey("a.list.1.title")  === "a.list[1].title"
+ *
+ * Caveat: an object property that is itself numeric would be converted too; use the `transformKey` option if you have such keys.
+ */
+export function toTolgeeArrayKey(key: string): string {
+  return key.replace(/\.(\d+)(?=\.|$)/g, "[$1]");
+}
+
 /** Options of the i18next entry. */
 export interface I18nextPreviewOptions extends TolgeePreviewOptions {
   /** The application's i18next instance (the one passed to `initReactI18next`, or the default export of `i18next`). */
@@ -36,6 +50,11 @@ export interface I18nextPreviewOptions extends TolgeePreviewOptions {
    * Provide your own function when your Tolgee project uses one namespace per i18next namespace, including the default one.
    */
   namespace?: (ns: string | undefined) => string | undefined;
+  /**
+   * Converts the i18next key into the Tolgee key name.
+   * @default toTolgeeArrayKey (`list.0` becomes `list[0]`, the way Tolgee names JSON array items)
+   */
+  transformKey?: (key: string) => string;
 }
 
 /** Name under which the post-processor is registered in i18next. */
@@ -44,7 +63,11 @@ const PROCESSOR_NAME = "tolgeePreviewProcessor";
 /**
  * Builds the adapter without starting anything. Exported for tests and for applications that drive the core by hand.
  */
-export function i18nextAdapter(i18n: I18nextLike, namespace?: I18nextPreviewOptions["namespace"]): I18nAdapter {
+export function i18nextAdapter(
+  i18n: I18nextLike,
+  namespace?: I18nextPreviewOptions["namespace"],
+  transformKey: (key: string) => string = toTolgeeArrayKey,
+): I18nAdapter {
   const mapNamespace =
     namespace ??
     ((ns: string | undefined) => {
@@ -75,7 +98,7 @@ export function i18nextAdapter(i18n: I18nextLike, namespace?: I18nextPreviewOpti
           // The key may carry its namespace ("ns:key"): `extractFromKey` is i18next's own parser for that.
           const { key, namespaces } = translator.extractFromKey(rawKey, options) as { key: string; namespaces?: string[] | string };
           const ns = (Array.isArray(namespaces) ? namespaces[0] : namespaces) ?? (options.ns as string | undefined) ?? undefined;
-          return wrap({ key, ns: mapNamespace(ns), translation: value, defaultValue: options.defaultValue as string | undefined });
+          return wrap({ key: transformKey(key), ns: mapNamespace(ns), translation: value, defaultValue: options.defaultValue as string | undefined });
         },
       } as unknown as Module;
       i18n.use(processor);
@@ -98,6 +121,6 @@ export function i18nextAdapter(i18n: I18nextLike, namespace?: I18nextPreviewOpti
  * Starts the preview editor for an i18next application.
  * @returns a handle to open the modal from the application's own UI (optional)
  */
-export function setupTolgeePreview({ i18n, namespace, ...options }: I18nextPreviewOptions): TolgeePreviewHandle {
-  return createTolgeePreview(i18nextAdapter(i18n, namespace), options);
+export function setupTolgeePreview({ i18n, namespace, transformKey, ...options }: I18nextPreviewOptions): TolgeePreviewHandle {
+  return createTolgeePreview(i18nextAdapter(i18n, namespace, transformKey), options);
 }

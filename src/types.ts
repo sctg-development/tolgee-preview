@@ -76,7 +76,20 @@ export interface TolgeePreviewOptions {
    * @default true
    */
   autoPrompt?: boolean;
+  /**
+   * While Alt is held, switch off the `a::before` / `a::after` overlays of links so that Alt + click reaches the text under the pointer
+   * (cards built with "stretched links" would otherwise always open the title's key). Only active once the editor is on.
+   * @default true
+   */
+  altClickThroughOverlays?: boolean;
 }
+
+/**
+ * Name of the DOM event that opens the modal: `document.dispatchEvent(new CustomEvent("tolgee-preview:open"))`.
+ * It lets any part of the application (a footer link, a menu) open the modal without importing this package or keeping a handle,
+ * which matters because the package must stay behind the `__TOLGEE_PREVIEW__` switch.
+ */
+export const OPEN_EVENT = "tolgee-preview:open";
 
 /** Handle returned by `setupTolgeePreview`: lets the application open the modal from its own UI (a footer link, a menu...). */
 export interface TolgeePreviewHandle {
