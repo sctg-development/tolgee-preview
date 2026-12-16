@@ -1,0 +1,89 @@
+# Publishes @sctg/tolgee-preview to npm with provenance, through npm trusted publishing (OIDC).
+#
+# FILE NAME IS PART OF THE TRUST: the trusted publisher entry on npmjs.com (package settings) names this repository
+# (sctg-development/tolgee-preview) and this exact file name (`publish.yml`). Renaming or moving the file, or the
+# repository, makes every publish fail until the entry is edited. The entry must NOT name a GitHub environment
+# (this workflow declares none).
+# No npm token is stored anywhere: npm exchanges the short-lived GitHub OIDC token below for publish rights, and
+# signs a provenance statement (which workflow, which commit built the tarball).
+#
+# HOW TO RELEASE
+#   1. bump "version" in package.json, commit, push to main
+#   2. git tag v<version> && git push origin v<version>      (the tag MUST equal the version in package.json)
+# The very first version (0.1.0) is published by hand: npm only lets you configure a trusted publisher on a package
+# that already exists. See doc/maintaining.md.
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run `npm publish --dry-run` only (nothing is published)'
+        required: true
+        default: true
+        type: boolean
+
+# `id-token: write` is what lets the job obtain the OIDC token npm trusts and sign the provenance.
+# Everything else stays read-only: the job never pushes or comments.
+permissions:
+  id-token: write
+  contents: read
+
+# Two publishes at once would race for the registry; never cancel one half-way.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Node 24 ships npm 11, required for trusted publishing (npm >= 11.5.1).
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check npm is new enough for trusted publishing
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "npm $NPM_VERSION"
+          if [ "$(printf '%s\n11.5.1\n' "$NPM_VERSION" | sort -V | head -n1)" != "11.5.1" ]; then
+            echo "::error::npm $NPM_VERSION is older than 11.5.1, which cannot publish with OIDC trusted publishing"
+            exit 1
+          fi
+
+      - name: The tag must equal the version in package.json
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The tag comes in through an env var, never interpolated into the script, so a hostile tag cannot inject shell code.
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "v$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::tag '$TAG' does not match package.json version '$PKG_VERSION'"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # --ignore-scripts: `prepublishOnly` would run typecheck/test/build a second time; they just passed above.
+      # --provenance is explicit for clarity (trusted publishing already attaches it).
+      - name: Publish
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run --provenance --access public --ignore-scripts
+          else
+            npm publish --provenance --access public --ignore-scripts
+          fi

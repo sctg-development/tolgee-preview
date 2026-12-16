@@ -1,0 +1,95 @@
+{
+  "name": "@sctg/tolgee-preview",
+  "version": "0.1.0",
+  "description": "Alt+click Tolgee in-context editing on a deployed PREVIEW, without shipping any secret. Works with vue-i18n and i18next (Vue 3, React 19, ...).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ronan LE MEILLAT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sctg-development/tolgee-preview.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sctg-development/tolgee-preview/issues"
+  },
+  "homepage": "https://github.com/sctg-development/tolgee-preview#readme",
+  "keywords": [
+    "tolgee",
+    "i18n",
+    "in-context",
+    "vue-i18n",
+    "i18next",
+    "react",
+    "vue",
+    "preview"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "client.d.ts",
+    "README.md",
+    "doc"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./i18next": {
+      "types": "./dist/adapters/i18next.d.ts",
+      "import": "./dist/adapters/i18next.js"
+    },
+    "./vue-i18n": {
+      "types": "./dist/adapters/vue-i18n.d.ts",
+      "import": "./dist/adapters/vue-i18n.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "@tolgee/web": ">=7.0.0",
+    "i18next": ">=23",
+    "vite": ">=5",
+    "vue": ">=3.4",
+    "vue-i18n": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "i18next": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-i18n": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tolgee/web": "npm:@sctg-teaching/tolgee-web@7.4.0-sctg.2",
+    "@types/node": "^24.0.0",
+    "happy-dom": "^20.0.0",
+    "i18next": "^25.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0",
+    "vue": "^3.5.0",
+    "vue-i18n": "^11.1.0"
+  }
+}
